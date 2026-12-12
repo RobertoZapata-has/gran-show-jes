@@ -75,5 +75,5 @@ export const DEF = {
     ['Cuando el río suena', 'agua trae'], ['El que nace pa\' martillo', 'del cielo le caen los clavos'], ['Al mal tiempo', 'buena cara']
   ],
 
-  prizes: ['Alfajor', 'Bombones', 'Vela aromática', 'Plantita', 'Llavero', 'Bolsa de caramelos', 'Vino chiquito', 'Imán de heladera', '¡Doble regalo!', 'Prenda: cantar el feliz cumple']
+  prizes: ['Alfajores', 'Alfajores', 'Bombones', 'Bolsa de caramelos', 'Chocolate', 'Dulce casero', 'Galletitas finas', 'Garrapiñadas', 'Vino chiquito', 'Vela aromática', 'Plantita', 'Imán de Mendoza', 'Taza o mate', 'Yerba', 'Abrazo de la cumpleañera', 'Prenda: cantar el feliz cumple', 'Prenda: contar una anécdota con Jesi', 'Prenda: imitar a alguien', 'Prenda: bailar 10 segundos']
 };
