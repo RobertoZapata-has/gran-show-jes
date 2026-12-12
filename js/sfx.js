@@ -29,3 +29,40 @@ const S = {
   beep() { tone(700, .12, 'square', .1); }
 };
 export function play(n) { (S[n] || (() => {}))(); }
+
+// ---------- Voz: lee en voz alta, con pausas entre partes ----------
+let VOICE = null;
+function pickVoice() {
+  try {
+    const vs = speechSynthesis.getVoices();
+    VOICE = vs.find(v => /^es[-_](AR|419)/i.test(v.lang)) || vs.find(v => /^es[-_](US|MX|ES)/i.test(v.lang)) || vs.find(v => /^es/i.test(v.lang)) || null;
+  } catch (e) {}
+}
+if ('speechSynthesis' in window) { pickVoice(); try { speechSynthesis.addEventListener('voiceschanged', pickVoice); } catch (e) {} }
+export const canSpeak = () => 'speechSynthesis' in window;
+let token = 0;
+// parts: textos a leer; onPart(i) avisa qué parte se está leyendo (-1 al terminar)
+export function speak(parts, onPart, gaps = [1500, 1200]) {
+  if (!canSpeak()) return false;
+  const my = ++token;
+  try { speechSynthesis.cancel(); } catch (e) {}
+  let i = 0;
+  const next = () => {
+    if (my !== token) return;
+    if (i >= parts.length) { onPart && onPart(-1); return; }
+    const k = i++, text = parts[k];
+    let done = false;
+    const fin = () => { if (done) return; done = true; if (my === token) setTimeout(next, k === 0 ? gaps[0] : gaps[1]); };
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = VOICE ? VOICE.lang : 'es-AR'; if (VOICE) u.voice = VOICE;
+    u.rate = .9; u.pitch = 1;
+    u.onstart = () => onPart && onPart(k);
+    u.onend = fin; u.onerror = fin;
+    setTimeout(fin, 2500 + text.length * 110); // por si el navegador no avisa que terminó
+    onPart && onPart(k);
+    try { speechSynthesis.speak(u); } catch (e) { fin(); }
+  };
+  next();
+  return true;
+}
+export function stopSpeak() { token++; try { speechSynthesis.cancel(); } catch (e) {} }

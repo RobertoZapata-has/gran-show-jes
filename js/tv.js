@@ -1,6 +1,6 @@
 // Pantalla de la tele: dibuja la escena que manda el celu. Todo se diseña a 1920×1080 y se escala.
 import { GAMES, TEAM_COL } from './content.js';
-import { play, unlock, soundOn } from './sfx.js';
+import { play, unlock, soundOn, speak, canSpeak } from './sfx.js';
 
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const OPC = ['#5f7a2a', '#b24a2a', '#2f5d8a', '#c4881c'];
@@ -188,7 +188,7 @@ export function createTV(box) {
   function render(s) {
     st.classList.toggle('fiesta', s.v === 'menu' || s.v === 'podio');
     if (first) {
-      seen = { sfx: s.sfx?.id || 0, flash: s.flash?.id || 0, pop: s.pop?.id || 0, spin: s.w?.spin?.id || 0, run: s.m?.run || 0 };
+      seen = { sfx: s.sfx?.id || 0, flash: s.flash?.id || 0, pop: s.pop?.id || 0, spin: s.w?.spin?.id || 0, run: s.m?.run || 0, speak: s.speak?.id || 0 };
     }
     const p = cur; cur = s;
     const popNew = s.pop && s.pop.id !== seen.pop ? s.pop.i : -1;
@@ -204,9 +204,14 @@ export function createTV(box) {
     }
     if (!first) {
       if (s.sfx && s.sfx.id !== seen.sfx) play(s.sfx.n);
+      if (s.speak && s.speak.id !== seen.speak && s.speak.parts.length) {
+        const hl = s.speak.hl;
+        const ok = speak(s.speak.parts, k => { st.querySelectorAll('.op').forEach((o, i) => o.classList.toggle('reading', hl && i === k - 1)); });
+        if (!ok) { net('Esta tele no puede leer en voz alta. En el celu elegí "Voz: celu".'); setTimeout(() => net(''), 9000); }
+      }
       if (s.flash && s.flash.id !== seen.flash) overlay(`<div class="bigx">${Array.from({ length: s.flash.n }, () => XSVG).join('')}</div>`, 1400, 'x');
     }
-    seen.sfx = s.sfx?.id || 0; seen.flash = s.flash?.id || 0; seen.pop = s.pop?.id || 0;
+    seen.sfx = s.sfx?.id || 0; seen.flash = s.flash?.id || 0; seen.pop = s.pop?.id || 0; seen.speak = s.speak?.id || 0;
     first = false;
   }
 

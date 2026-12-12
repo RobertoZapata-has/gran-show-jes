@@ -18,7 +18,8 @@ function fresh(keepTeams) {
     ord: { jesi: {}, gral: {} },
     mim: { phase: 'idle', cat: '', word: '', dur: 60, run: 0, used: [], ok: null, at: 0 },
     wheel: { list: c.prizes.slice(), rot: 0, spin: null, ov: null, rm: true },
-    sfx: { id: 0, n: '' }, flash: { id: 0, n: 0 }, pop: { id: 0, i: -1 }
+    sfx: { id: 0, n: '' }, flash: { id: 0, n: 0 }, pop: { id: 0, i: -1 },
+    voice: 'tv', auto: true, speak: { id: 0, parts: [], hl: false }
   };
 }
 
@@ -30,6 +31,9 @@ export function createBrain(onChange) {
   const OLD_PRIZES = ['Lata de vino + prenda: un brindis para Jesi', 'Tableta de chocolate', 'Rocher', 'Garrapiñada', 'Alfajorcitos', 'Vela aromática', 'Lata de vino', 'Bolsa de caramelos', 'Taza + Rocher + prenda: una anécdota con Jesi', 'Garrapiñada + prenda: imitar a alguien', 'Rhodesia', 'Frasco de mermelada', 'Lata de vino', 'Rocher', 'Yerba + caramelos', 'Tableta de chocolate', 'Alfajorcitos', 'Botellita de agua + prenda: bailar 10 segundos'];
   if (JSON.stringify(S.c.prizes) === JSON.stringify(OLD_PRIZES)) { S.c.prizes = DEF.prizes.slice(); S.wheel.list = DEF.prizes.slice(); S.wheel.ov = null; }
   S.wheel.spin = null;
+  if (!S.voice) S.voice = 'tv';
+  if (S.auto === undefined) S.auto = true;
+  if (!S.speak) S.speak = { id: 0, parts: [], hl: false };
   let busy = false, mimT = null;
 
   const save = () => { try { localStorage.setItem(K, JSON.stringify(S)); } catch (e) {} };
@@ -44,15 +48,28 @@ export function createBrain(onChange) {
     if (!o[i]) o[i] = shuffle(list(k)[i].slice(1).map((_, j) => j)); // j = 0 es la correcta
     return o[i];
   };
+  const say = (parts, hl) => { if (S.voice === 'off') return; S.speak = { id: S.speak.id + 1, parts, hl }; };
+  const triviaParts = k => {
+    const L = list(k); clampQ(k); const q = L[S.q[k]]; if (!q) return [];
+    return [q[0], ...order(k, S.q[k]).map((j, i) => `${'ABCD'[i]}: ${q[1 + j]}`)];
+  };
+  const isTrivia = () => S.v === 'jesi' || S.v === 'gral';
+  const autoRead = () => { if (S.auto && isTrivia()) say(triviaParts(S.v), true); };
   const feudTotal = () => { const a = S.c.feud[S.q.feud]; return a ? S.fOn.reduce((s, j) => s + ((a[1][j] || [])[1] || 0), 0) : 0; };
 
   const A = {
-    go(v) { if (S.v !== v) { S.v = v; resetRound(); if (v === 'podio') sfx('fan'); if (v === 'mim' && S.mim.phase !== 'idle') { clearTimeout(mimT); S.mim.phase = 'idle'; } } },
+    go(v) { if (S.v !== v) { S.v = v; resetRound(); autoRead(); if (v === 'podio') sfx('fan'); if (v === 'mim' && S.mim.phase !== 'idle') { clearTimeout(mimT); S.mim.phase = 'idle'; } } },
     pts([i, d]) { const t = S.teams[i]; if (!t) return; t.p += d; pop(i); if (d > 0) sfx('pts'); },
-    move(d) { const k = cur(); if (!k) return; S.q[k] += d; clampQ(k); resetRound(); },
+    move(d) { const k = cur(); if (!k) return; S.q[k] += d; clampQ(k); resetRound(); autoRead(); },
+    read() { if (isTrivia()) say(triviaParts(S.v), true); },
+    voice(v) { S.voice = v; },
+    auto(b) { S.auto = !!b; },
     reveal() {
       if (S.v === 'feud') { const a = S.c.feud[S.q.feud]; if (!a) return; S.fOn = a[1].map((_, i) => i); sfx('ding'); }
-      else if (!S.rev) { S.rev = true; sfx('ding'); }
+      else if (!S.rev) {
+        S.rev = true; sfx('ding');
+        if (isTrivia()) { const q = list(S.v)[S.q[S.v]], o = order(S.v, S.q[S.v]); if (q) say([`¡La respuesta correcta es la ${'ABCD'[o.indexOf(0)]}: ${q[1]}!`], false); }
+      }
     },
     slot(i) { if (!S.fOn.includes(i)) { S.fOn.push(i); sfx('ding'); } },
     strike() { S.fX = Math.min(3, S.fX + 1); S.flash = { id: S.flash.id + 1, n: S.fX }; sfx('buzz'); },
@@ -88,6 +105,9 @@ export function createBrain(onChange) {
         if (S.wheel.rm) S.wheel.list.splice(idx, 1);
         S.wheel.ov = S.wheel.spin ? S.wheel.spin.prize : null;
         S.wheel.spin = null;
+  if (!S.voice) S.voice = 'tv';
+  if (S.auto === undefined) S.auto = true;
+  if (!S.speak) S.speak = { id: 0, parts: [], hl: false };
         commit();
       }, 5700);
     },
@@ -111,7 +131,7 @@ export function createBrain(onChange) {
   function act(name, arg) { const f = A[name]; if (!f) return; f(arg); commit(); }
 
   function scene() {
-    const s = { v: S.v, teams: S.teams.map(t => ({ n: t.n, p: t.p })), sfx: S.sfx, flash: S.flash, pop: S.pop };
+    const s = { v: S.v, teams: S.teams.map(t => ({ n: t.n, p: t.p })), sfx: S.sfx, flash: S.flash, pop: S.pop, speak: S.voice === 'tv' ? S.speak : { id: S.speak.id, parts: [], hl: false } };
     if (S.v === 'jesi' || S.v === 'gral') {
       clampQ(S.v); const i = S.q[S.v], q = list(S.v)[i];
       if (q) s.q = { n: i + 1, of: list(S.v).length, text: q[0], rev: S.rev, opts: order(S.v, i).map(j => ({ t: q[1 + j], ok: j === 0 })) };

@@ -1,5 +1,6 @@
 // Control remoto en el celu: muestra lo que ve la tele más las respuestas (solo para Rober) y los botones.
 import { GAMES, TEAM_COL } from './content.js';
+import { speak } from './sfx.js';
 
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -10,7 +11,7 @@ export function createCel(root, brain, opts = {}) {
     <div class="c-main" id="c-main"></div>
   </div>`;
   const $ = s => root.querySelector(s);
-  let view = null, mimInt = null, resetArm = false;
+  let view = null, mimInt = null, resetArm = false, lastSpeak = brain.S.speak ? brain.S.speak.id : 0;
 
   function scoreUI() {
     const S = brain.S;
@@ -37,7 +38,10 @@ export function createCel(root, brain, opts = {}) {
       <h2>${esc(q.text)}</h2>
       <ol class="c-opts">${q.opts.map((o, i) => `<li class="${o.ok ? 'ok' : ''}"><i>${'ABCD'[i]}</i>${esc(o.t)}${o.ok ? ' <small>correcta</small>' : ''}</li>`).join('')}</ol>
       <p class="c-hint">${q.rev ? 'Ya se ve la respuesta en la tele. Sumale 10 al que acertó.' : 'La tele todavía no muestra cuál es la correcta.'}</p>
-      ${nav()}`;
+      ${nav()}
+      <div class="c-voice"><button class="b alt" data-a="read" ${brain.S.voice === 'off' ? 'disabled' : ''}>Leer en voz alta de nuevo</button>
+        <div class="c-seg" aria-label="Quién lee">${[['tv', 'Lee la tele'], ['cel', 'Lee el celu'], ['off', 'Sin voz']].map(([v, t]) => `<button data-a="voice" data-s="${v}" aria-pressed="${brain.S.voice === v}">${t}</button>`).join('')}</div>
+        <label class="c-chk"><input type="checkbox" data-a="auto" ${brain.S.auto ? 'checked' : ''}> Leer cada pregunta apenas aparece</label></div>`;
   };
   R.jesi = () => R.trivia('jesi');
   R.gral = () => R.trivia('gral');
@@ -118,6 +122,8 @@ export function createCel(root, brain, opts = {}) {
   }
 
   function render(force) {
+    const sp = brain.S.speak;
+    if (sp && sp.id !== lastSpeak) { lastSpeak = sp.id; if (brain.S.voice === 'cel' && sp.parts.length) speak(sp.parts); }
     scoreUI();
     const v = view === 'setup' ? 'setup' : brain.S.v;
     if (v === 'setup' && !force && root.querySelector('#s-teams')) return; // no pisar lo que se está escribiendo
@@ -153,11 +159,12 @@ export function createCel(root, brain, opts = {}) {
     else if (a === 'move') brain.act('move', +b.dataset.d);
     else if (a === 'slot' || a === 'award') brain.act(a, +b.dataset.i);
     else if (a === 'dur') brain.act('dur', +b.dataset.s);
+    else if (a === 'voice') brain.act('voice', b.dataset.s);
     else if (a === 'mimEnd') brain.act('mimEnd', !!b.dataset.ok);
     else brain.act(a);
     if (navigator.vibrate) try { navigator.vibrate(15); } catch (_) {}
   });
-  root.addEventListener('change', e => { if (e.target.dataset.a === 'rm') brain.act('rm', e.target.checked); });
+  root.addEventListener('change', e => { if (e.target.dataset.a === 'rm') brain.act('rm', e.target.checked); if (e.target.dataset.a === 'auto') brain.act('auto', e.target.checked); });
 
   return { render, net(t, ok) { const n = $('#c-net'); n.textContent = t; n.classList.toggle('ok', !!ok); } };
 }

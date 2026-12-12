@@ -61,6 +61,8 @@ body.is-tv{background:#2e1d12;overflow:hidden}
 .rev .op:not(.ok){background:#e6d9bd;color:#8c7b64;box-shadow:inset 0 0 0 4px #fff6;}.rev .op:not(.ok) i{background:#f4ead4;color:#a8977e}
 .rev .op.ok{box-shadow:0 0 0 9px #f1c766,0 0 60px #f1c766;transform:scale(1.03)}
 .anim .op.ok{animation:win 1s}
+.op.reading{transform:scale(1.045);box-shadow:0 0 0 8px #f1c766,0 0 50px #f1c766aa}
+.op{transition:opacity .5s,transform .35s,filter .5s,box-shadow .35s}
 @keyframes win{0%{transform:scale(1)}35%{transform:scale(1.12)}70%{transform:scale(.98)}100%{transform:scale(1.03)}}
 
 /* cien mendocinos */
@@ -177,6 +179,7 @@ body.is-solo .panel{height:100vh;overflow:auto;background:var(--wall);border-lef
 .c-seg{display:flex;gap:6px;margin:10px 0}
 .c-seg button{flex:1;min-height:44px;border-radius:10px;background:var(--cream);font-weight:700}
 .c-seg button[aria-pressed=true]{background:var(--olive);color:var(--cream)}
+.c-voice{margin-top:18px;padding-top:12px;border-top:2px dashed #5a3a2233}
 .c-chk{display:flex;gap:10px;align-items:center;min-height:48px}.c-chk input{width:22px;height:22px;accent-color:var(--terra)}
 .c-pod{padding-left:1.4em}.c-pod li{display:flex;justify-content:space-between;font-size:20px;padding:6px 0;border-bottom:1px solid #0001}
 .c-f{display:block;margin:14px 0;font-weight:800}
