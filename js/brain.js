@@ -1,6 +1,6 @@
 // El "cerebro" del juego: vive en el celu (o en la compu en modo solo).
 // Guarda el contenido y el estado, recibe acciones y arma la "escena" que dibuja la tele.
-import { DEF } from './content.js';
+import { DEF, TEAM_NAMES } from './content.js';
 import { fixedOrder, optLine, revealLine } from './order.js';
 
 const K = 'gran-show-jesi-v2';
@@ -20,7 +20,8 @@ function fresh(keepTeams) {
     mim: { phase: 'idle', cat: '', word: '', dur: 60, run: 0, used: [], ok: null, at: 0 },
     wheel: { list: c.prizes.slice(), rot: 0, spin: null, ov: null, rm: true },
     sfx: { id: 0, n: '' }, flash: { id: 0, n: 0 }, pop: { id: 0, i: -1 },
-    voice: 'tv', auto: true, speak: { id: 0, parts: [], hl: false }
+    voice: 'tv', auto: true, speak: { id: 0, parts: [], hl: false },
+    people: [], nTeams: 3, members: [], tmr: { id: 0 }
   };
 }
 
@@ -39,6 +40,7 @@ export function createBrain(onChange) {
   if (!S.voice) S.voice = 'tv';
   if (S.auto === undefined) S.auto = true;
   if (!S.speak) S.speak = { id: 0, parts: [], hl: false };
+  if (!S.people) S.people = []; if (!S.nTeams) S.nTeams = 3; if (!S.members) S.members = []; if (!S.tmr) S.tmr = { id: 0 };
   let busy = false, mimT = null;
 
   const save = () => { try { localStorage.setItem(K, JSON.stringify(S)); } catch (e) {} };
@@ -55,13 +57,31 @@ export function createBrain(onChange) {
     return [[q[0]], ...order(k, S.q[k]).map((j, i) => [optLine(i, q[1 + j])])];
   };
   const isTrivia = () => S.v === 'jesi' || S.v === 'gral';
+  const timed = () => isTrivia() || S.v === 'ref';
+  const restartTimer = () => { if (timed()) S.tmr = { id: S.tmr.id + 1 }; };
+  const turnI = () => { const k = cur(); return S.teams.length ? (S.q[k] || 0) % S.teams.length : -1; };
   const autoRead = () => { if (S.auto && isTrivia()) say(triviaParts(S.v), true); };
   const feudTotal = () => { const a = S.c.feud[S.q.feud]; return a ? S.fOn.reduce((s, j) => s + ((a[1][j] || [])[1] || 0), 0) : 0; };
 
   const A = {
-    go(v) { if (S.v !== v) { S.v = v; resetRound(); autoRead(); if (v === 'podio') sfx('fan'); if (v === 'mim' && S.mim.phase !== 'idle') { clearTimeout(mimT); S.mim.phase = 'idle'; } } },
+    go(v) { if (S.v !== v) { S.v = v; resetRound(); autoRead(); restartTimer(); if (v === 'podio') sfx('fan'); if (v === 'mim' && S.mim.phase !== 'idle') { clearTimeout(mimT); S.mim.phase = 'idle'; } } },
     pts([i, d]) { const t = S.teams[i]; if (!t) return; t.p += d; pop(i); if (d > 0) sfx('pts'); },
-    move(d) { const k = cur(); if (!k) return; S.q[k] += d; clampQ(k); resetRound(); autoRead(); },
+    move(d) { const k = cur(); if (!k) return; S.q[k] += d; clampQ(k); resetRound(); autoRead(); restartTimer(); },
+    timer() { restartTimer(); },
+    hit() { const i = turnI(); if (i < 0 || !S.teams[i]) return; S.teams[i].p += 10; pop(i); sfx('pts'); },
+    addPeople(txt) { String(txt).split('\n').map(x => x.trim()).filter(Boolean).forEach(n => { if (!S.people.some(p => p.n.toLowerCase() === n.toLowerCase())) S.people.push({ n, on: true }); }); },
+    person(i) { const p = S.people[i]; if (p) p.on = !p.on; },
+    delPerson(i) { S.people.splice(i, 1); },
+    allPeople(on) { S.people.forEach(p => p.on = !!on); },
+    nTeams(n) { S.nTeams = Math.max(2, Math.min(6, n)); },
+    shuffleTeams() {
+      const here = shuffle(S.people.filter(p => p.on).map(p => p.n));
+      const n = S.nTeams, m = Array.from({ length: n }, () => []);
+      here.forEach((x, i) => m[i % n].push(x));
+      S.members = m;
+      S.teams = m.map((_, i) => ({ n: (S.teams[i] && S.teams[i].n) || TEAM_NAMES[i], p: 0 }));
+      S.v = 'equipos'; resetRound(); sfx('fan');
+    },
     read() { if (isTrivia()) say(triviaParts(S.v), true); },
     voice(v) { S.voice = v; },
     auto(b) { S.auto = !!b; },
@@ -109,6 +129,7 @@ export function createBrain(onChange) {
   if (!S.voice) S.voice = 'tv';
   if (S.auto === undefined) S.auto = true;
   if (!S.speak) S.speak = { id: 0, parts: [], hl: false };
+  if (!S.people) S.people = []; if (!S.nTeams) S.nTeams = 3; if (!S.members) S.members = []; if (!S.tmr) S.tmr = { id: 0 };
         commit();
       }, 5700);
     },
@@ -132,7 +153,7 @@ export function createBrain(onChange) {
   function act(name, arg) { const f = A[name]; if (!f) return; f(arg); commit(); }
 
   function scene() {
-    const s = { v: S.v, teams: S.teams.map(t => ({ n: t.n, p: t.p })), sfx: S.sfx, flash: S.flash, pop: S.pop, speak: S.voice === 'tv' ? S.speak : { id: S.speak.id, parts: [], hl: false } };
+    const s = { turnI: timed() ? turnI() : -1, tmr: timed() ? { id: S.tmr.id, run: !S.rev } : null, v: S.v, teams: S.teams.map(t => ({ n: t.n, p: t.p })), sfx: S.sfx, flash: S.flash, pop: S.pop, speak: S.voice === 'tv' ? S.speak : { id: S.speak.id, parts: [], hl: false } };
     if (S.v === 'jesi' || S.v === 'gral') {
       clampQ(S.v); const i = S.q[S.v], q = list(S.v)[i];
       if (q) s.q = { n: i + 1, of: list(S.v).length, text: q[0], rev: S.rev, opts: order(S.v, i).map(j => ({ t: q[1 + j], ok: j === 0 })) };
@@ -146,9 +167,10 @@ export function createBrain(onChange) {
       if (r) s.r = { n: S.q.ref + 1, of: S.c.ref.length, a: r[0], b: S.rev ? r[1] : null };
     }
     if (S.v === 'mim') { const m = S.mim; s.m = { phase: m.phase, cat: m.cat, word: m.phase === 'end' ? m.word : null, dur: m.dur, run: m.run, ok: m.ok }; }
+    if (S.v === 'equipos') s.e = S.members;
     if (S.v === 'wheel') s.w = { list: S.wheel.list, rot: S.wheel.rot, spin: S.wheel.spin, ov: S.wheel.ov };
     return s;
   }
 
-  return { act, scene, get S() { return S; }, get busy() { return busy; }, feudTotal };
+  return { act, scene, turnI, get S() { return S; }, get busy() { return busy; }, feudTotal };
 }

@@ -1,5 +1,5 @@
 // Pantalla de la tele: dibuja la escena que manda el celu. Todo se diseña a 1920×1080 y se escala.
-import { GAMES, TEAM_COL } from './content.js';
+import { GAMES, TEAM_COL, TIME } from './content.js';
 import { play, unlock, soundOn, speak, canSpeak, playClips, clipsReady, clipError } from './sfx.js';
 
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -40,8 +40,27 @@ export function createTV(box) {
   const hideOv = kind => { const o = $('#tv-ov'); if (!kind || o.dataset.k === kind) o.hidden = true; };
 
   function score(s, popI) {
-    $('#tv-score').innerHTML = s.teams.map((t, i) => `<div class="pl" style="--c:${TEAM_COL[i % 6]}"><img src="img/emblema${i % 6 + 1}.webp" alt=""><span>${esc(t.n)}</span><b class="${popI === i ? 'pop' : ''}">${t.p}</b></div>`).join('');
+    $('#tv-score').innerHTML = s.teams.map((t, i) => `<div class="pl${s.turnI === i ? ' turn' : ''}" style="--c:${TEAM_COL[i % 6]}"><img src="img/emblema${i % 6 + 1}.webp" alt=""><span>${esc(t.n)}</span><b class="${popI === i ? 'pop' : ''}">${t.p}</b></div>`).join('');
   }
+
+  // ---------- turno y reloj ----------
+  const turnTag = s => s.turnI >= 0 && s.teams[s.turnI] ? `<div class="turnt" style="--c:${TEAM_COL[s.turnI % 6]}">Le toca a <b>${esc(s.teams[s.turnI].n)}</b></div>` : '';
+  let tLeft = null, tInt = null, tId = 0, tWait = null;
+  const tmrTag = s => s.tmr && s.tmr.run ? `<div class="tmr${tLeft !== null && tLeft <= 5 ? ' low' : ''}${tLeft === 0 ? ' end' : ''}" id="tmr">${tLeft === null ? TIME : tLeft === 0 ? '¡Tiempo!' : tLeft}</div>` : '';
+  function tmrShow() {
+    const el = $('#tmr'); if (!el) return;
+    el.textContent = tLeft === null ? TIME : tLeft === 0 ? '¡Tiempo!' : tLeft;
+    el.classList.toggle('low', tLeft !== null && tLeft <= 5 && tLeft > 0); el.classList.toggle('end', tLeft === 0);
+  }
+  function tmrStop() { clearInterval(tInt); clearTimeout(tWait); tInt = null; tWait = null; }
+  function tmrStart() {
+    tmrStop(); tLeft = TIME; tmrShow(); const t0 = Date.now();
+    tInt = setInterval(() => {
+      const l = Math.max(0, TIME - Math.floor((Date.now() - t0) / 1000));
+      if (l !== tLeft) { tLeft = l; tmrShow(); if (l > 0 && l <= 5) play('tick'); if (l === 0) { tmrStop(); play('buzz'); } }
+    }, 200);
+  }
+  let readDone = null; // se llama cuando termina de leer en voz alta
 
   // ---------- vistas ----------
   const V = {};
@@ -62,6 +81,15 @@ export function createTV(box) {
       </div></div>`);
   };
 
+  V.equipos = s => {
+    const m = s.e || [];
+    if (!m.length) { main('<div class="empty pnl" style="padding:60px">Todavía no se armaron los equipos</div>'); return; }
+    let d = 0;
+    main(`<div class="eqs enter"><h2 class="eqh">¡Así quedaron los equipos!</h2><div class="eqg" style="grid-template-columns:repeat(${Math.min(m.length, 3)},1fr)">${m.map((g, i) => `<div class="eq pnl" style="--c:${TEAM_COL[i % 6]};--cols:${m.length > 3 || g.length > 7 ? 2 : 1}">
+      <div class="eqt"><img src="img/emblema${i % 6 + 1}.webp" alt=""><b>${esc(s.teams[i] ? s.teams[i].n : '')}</b></div>
+      <ul>${g.map(n => `<li style="animation-delay:${(d++ * .25).toFixed(2)}s">${esc(n)}</li>`).join('')}</ul></div>`).join('')}</div></div>`);
+  };
+
   V.menu = s => {
     main(`<div class="menu pnl enter"><p class="benv">¡Bienvenidos al cumple de Jesi!</p><h2>Esta tarde jugamos a…</h2>
       <div class="tiles">${GAMES.filter(g => g[0] !== 'podio').map((g, i) => `<div class="tile" style="--c:${WCOL[i % 6]}"><b>${esc(g[1])}</b><span>${esc(g[2])}</span></div>`).join('')}</div></div>`);
@@ -72,7 +100,7 @@ export function createTV(box) {
     const newQ = !p || !p.q || p.q.n !== q.n || p.v !== s.v;
     const justRev = p && p.q && p.v === s.v && p.q.n === q.n && !p.q.rev && q.rev;
     main(`<div class="trv${newQ ? ' enter' : ''}${q.rev ? ' rev' : ''}${justRev ? ' anim' : ''}">
-      <div class="qnum">Pregunta ${q.n} de ${q.of}</div>
+      <div class="qtop"><div class="qnum">Pregunta ${q.n} de ${q.of}</div>${turnTag(s)}${tmrTag(s)}</div>
       <div class="qcard">${esc(q.text)}</div>
       <div class="opts">${q.opts.map((o, i) => `<div class="op${o.ok ? ' ok' : ''}" style="--c:${OPC[i]}"><i>${'ABCD'[i]}</i><span>${esc(o.t)}</span></div>`).join('')}</div></div>`);
   };
@@ -94,7 +122,7 @@ export function createTV(box) {
   V.ref = (s, p) => {
     const r = s.r; if (!r) { main('<div class="empty">No hay refranes cargados</div>'); return; }
     const pr = p && p.r && p.r.n === r.n ? p.r : null;
-    main(`<div class="ref${pr ? '' : ' enter'}"><div class="qnum">Refrán ${r.n} de ${r.of}</div>
+    main(`<div class="ref${pr ? '' : ' enter'}"><div class="qtop"><div class="qnum">Refrán ${r.n} de ${r.of}</div>${turnTag(s)}${tmrTag(s)}</div>
       <div class="scroll"><p class="ra">${esc(r.a)}…</p><p class="rb${r.b ? ' on' : ''}${r.b && pr && !pr.b ? ' anim' : ''}">${r.b ? esc(r.b) : '&nbsp;'}</p></div></div>`);
   };
 
@@ -188,15 +216,17 @@ export function createTV(box) {
 
   // ---------- render principal ----------
   function render(s) {
-    st.classList.toggle('fiesta', s.v === 'menu' || s.v === 'podio');
+    st.classList.toggle('fiesta', s.v === 'menu' || s.v === 'podio' || s.v === 'equipos');
     if (first) {
-      seen = { sfx: s.sfx?.id || 0, flash: s.flash?.id || 0, pop: s.pop?.id || 0, spin: s.w?.spin?.id || 0, run: s.m?.run || 0, speak: s.speak?.id || 0 };
+      seen = { sfx: s.sfx?.id || 0, flash: s.flash?.id || 0, pop: s.pop?.id || 0, spin: s.w?.spin?.id || 0, run: s.m?.run || 0, speak: s.speak?.id || 0, tmr: s.tmr?.id || 0 };
     }
     const p = cur; cur = s;
+    if (!s.tmr || !s.tmr.run) { tmrStop(); readDone = null; }
+    seen.speakPrev = seen.speak;
     const popNew = s.pop && s.pop.id !== seen.pop ? s.pop.i : -1;
     score(s, first ? -1 : popNew);
     const g = GAMES.find(x => x[0] === s.v); $('#tv-game').textContent = g && s.v !== 'menu' ? g[1] : '';
-    const part = { jesi: s.q, gral: s.q, feud: s.f, ref: s.r, mim: s.m, wheel: s.w && { l: s.w.list, ov: s.w.ov, sp: s.w.spin && s.w.spin.id, r: s.w.rot }, podio: s.teams }[s.v];
+    const part = { equipos: s.e, jesi: [s.q, s.turnI, s.tmr && s.tmr.run], gral: [s.q, s.turnI, s.tmr && s.tmr.run], feud: s.f, ref: [s.r, s.turnI, s.tmr && s.tmr.run], mim: s.m, wheel: s.w && { l: s.w.list, ov: s.w.ov, sp: s.w.spin && s.w.spin.id, r: s.w.rot }, podio: s.teams }[s.v];
     const key = s.v + JSON.stringify(part || '');
     if (key !== mainKey) {
       mainKey = key;
@@ -206,23 +236,29 @@ export function createTV(box) {
     }
     if (!first) {
       if (s.sfx && s.sfx.id !== seen.sfx) play(s.sfx.n);
+      if (s.tmr && s.tmr.id !== seen.tmr) {
+        tmrStop(); tLeft = null; tmrShow();
+        const reading = s.speak && s.speak.id !== seen.speakPrev && s.speak.parts.length && s.speak.hl;
+        if (reading) { readDone = () => { readDone = null; tmrStart(); }; tWait = setTimeout(() => { if (readDone) readDone(); }, 45000); }
+        else { readDone = null; tmrStart(); }
+      }
       if (s.speak && s.speak.id !== seen.speak && s.speak.parts.length) {
         const hl = s.speak.hl;
         say(s.speak);
       }
       if (s.flash && s.flash.id !== seen.flash) overlay(`<div class="bigx">${Array.from({ length: s.flash.n }, () => XSVG).join('')}</div>`, 1400, 'x');
     }
-    seen.sfx = s.sfx?.id || 0; seen.flash = s.flash?.id || 0; seen.pop = s.pop?.id || 0; seen.speak = s.speak?.id || 0;
+    seen.sfx = s.sfx?.id || 0; seen.flash = s.flash?.id || 0; seen.pop = s.pop?.id || 0; seen.speak = s.speak?.id || 0; if (s.tmr) seen.tmr = s.tmr.id;
     first = false;
   }
 
   function say(sp) {
     const hl = sp.hl;
-    const mark = k => { st.querySelectorAll('.op').forEach((o, i) => o.classList.toggle('reading', hl && i === k - 1)); };
-    if (!soundOn()) { pending = sp; return; } // se lee apenas aprieten OK
+    const mark = k => { st.querySelectorAll('.op').forEach((o, i) => o.classList.toggle('reading', hl && i === k - 1)); if (k === -1 && hl && readDone) readDone(); };
+    if (!soundOn()) { pending = sp; return; } // se lee apenas aprieten OK (y recién después corre el reloj)
     if (clipsReady(sp.parts)) {
       playClips(sp.parts, mark).then(() => { const e = clipError(); if (e) { net('No pude reproducir la voz (' + e + '). En el celu elegí "Lee el celu".'); setTimeout(() => net(''), 9000); } });
-    } else if (!speak(sp.parts, mark)) { net('Esta pregunta no tiene audio grabado. En el celu elegí "Lee el celu".'); setTimeout(() => net(''), 9000); }
+    } else if (!speak(sp.parts, mark)) { if (hl && readDone) readDone(); net('Esta pregunta no tiene audio grabado. En el celu elegí "Lee el celu".'); setTimeout(() => net(''), 9000); }
   }
 
   function net(text) { $('#tv-net').textContent = text || ''; const l = st.querySelector('#tv-lstat'); if (l) l.textContent = text || ''; }

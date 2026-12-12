@@ -1,6 +1,7 @@
 // Contenido de ejemplo del Gran Show de Jesi. Todo se puede cambiar desde el celu, en "Preparar".
 
 export const GAMES = [
+  ['equipos', 'Los equipos', 'Sorteo de los equipos'],
   ['jesi', '¿Cuánto conocés a Jesi?', 'Preguntas sobre la cumpleañera'],
   ['gral', 'La gran trivia', 'Mendoza, Argentina y cultura general'],
   ['feud', 'Cien mendocinos dijeron', 'Adivinen lo que respondió la mayoría'],
@@ -11,6 +12,9 @@ export const GAMES = [
 ];
 
 // Terracota, olivo, cerámica azul, vino, ocre, lavanda
+export const TEAM_NAMES = ['Los Olivos', 'Los Viñedos', 'Los Cipreses', 'Los Girasoles', 'Los Limoneros', 'Las Lavandas'];
+export const TIME = 30; // segundos por pregunta
+
 export const TEAM_COL = ['#b24a2a', '#5f7a2a', '#2f5d8a', '#7a1f3a', '#c4881c', '#6f5a9a'];
 
 export const DEF = {

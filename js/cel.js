@@ -1,5 +1,5 @@
 // Control remoto en el celu: muestra lo que ve la tele más las respuestas (solo para Rober) y los botones.
-import { GAMES, TEAM_COL } from './content.js';
+import { GAMES, TEAM_COL, TIME } from './content.js';
 import { speak } from './sfx.js';
 
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -24,7 +24,26 @@ export function createCel(root, brain, opts = {}) {
   const nav = (prev = 'Anterior', rev = 'Mostrar respuesta', next = 'Siguiente') =>
     `<div class="c-nav"><button class="b alt" data-a="move" data-d="-1">${prev}</button><button class="b teal" data-a="reveal">${rev}</button><button class="b" data-a="move" data-d="1">${next}</button></div>`;
 
+  const turnBox = () => {
+    const i = brain.turnI(), t = brain.S.teams[i]; if (!t) return '';
+    return `<div class="c-turn" style="--c:${TEAM_COL[i % 6]}"><span>Le toca a <b>${esc(t.n)}</b></span>
+      <button class="b" data-a="hit">¡Acertó! +10</button></div>
+      <button class="b alt c-small" data-a="timer">Reiniciar el reloj (${TIME} s)</button>`;
+  };
   const R = {};
+  R.equipos = () => {
+    const S = brain.S, on = S.people.filter(p => p.on).length;
+    return `<p class="c-k">Armar los equipos al azar</p>
+      <p class="c-hint">¿Cuántos equipos?</p>
+      <div class="c-seg">${[2, 3, 4, 5, 6].map(n => `<button data-a="nTeams" data-s="${n}" aria-pressed="${S.nTeams === n}">${n}</button>`).join('')}</div>
+      <p class="c-hint">Tildá los que vinieron: <b>${on}</b> de ${S.people.length}${S.people.length ? ` · <button class="c-link" data-a="allPeople" data-s="1">todos</button> · <button class="c-link" data-a="allPeople" data-s="">ninguno</button>` : ''}</p>
+      <ul class="c-people">${S.people.map((p, i) => `<li><label><input type="checkbox" data-a="person" data-i="${i}" ${p.on ? 'checked' : ''}><span>${esc(p.n)}</span></label><button class="c-del" data-a="delPerson" data-i="${i}" aria-label="Borrar a ${esc(p.n)}">×</button></li>`).join('') || '<li class="c-hint">Todavía no hay nadie cargado.</li>'}</ul>
+      <label class="c-f">Agregar personas (una por renglón)<textarea id="addp" rows="3"></textarea></label>
+      <button class="b alt" data-a="addPeople">Agregar a la lista</button>
+      <button class="b wide big" data-a="shuffleTeams" ${on < 2 ? 'disabled' : ''}>Revolver y armar equipos</button>
+      ${S.members.length ? `<p class="c-hint">Se ve en la tele. Si no les gusta, revolvé de nuevo (los puntos vuelven a cero).</p>
+      <div class="c-eqs">${S.members.map((g, i) => `<div style="--c:${TEAM_COL[i % 6]}"><b>${esc(S.teams[i] ? S.teams[i].n : '')}</b> ${g.map(esc).join(', ')}</div>`).join('')}</div>` : ''}`;
+  };
   R.menu = () => `<h2>¿A qué jugamos?</h2>
     <div class="c-games">${GAMES.map(g => `<button class="c-game" data-a="go" data-v="${g[0]}"><b>${esc(g[1])}</b><span>${esc(g[2])}</span></button>`).join('')}</div>
     <div class="c-row"><button class="b alt" data-a="setupOpen">Preparar el juego</button><button class="b alt" data-a="zeroArm" id="c-zero">Puntajes en cero</button></div>
@@ -35,6 +54,7 @@ export function createCel(root, brain, opts = {}) {
     if (!q) return '<p>No hay preguntas. Cargalas en Preparar.</p>';
     return `<p class="c-k">${k === 'jesi' ? '¿Cuánto conocés a Jesi?' : 'La gran trivia'} · ${q.n} de ${q.of}</p>
       ${k === 'jesi' && !brain.S.edited ? '<p class="c-warn">Son preguntas de ejemplo: cambialas en Preparar.</p>' : ''}
+      ${turnBox()}
       <h2>${esc(q.text)}</h2>
       <ol class="c-opts">${q.opts.map((o, i) => `<li class="${o.ok ? 'ok' : ''}"><i>${'ABCD'[i]}</i>${esc(o.t)}${o.ok ? ' <small>correcta</small>' : ''}</li>`).join('')}</ol>
       <p class="c-hint">${q.rev ? 'Ya se ve la respuesta en la tele. Sumale 10 al que acertó.' : 'La tele todavía no muestra cuál es la correcta.'}</p>
@@ -61,6 +81,7 @@ export function createCel(root, brain, opts = {}) {
   R.ref = () => {
     const S = brain.S, r = S.c.ref[S.q.ref]; if (!r) return '<p>No hay refranes. Cargalos en Preparar.</p>';
     return `<p class="c-k">Completá el refrán · ${S.q.ref + 1} de ${S.c.ref.length}</p>
+      ${turnBox()}
       <h2>${esc(r[0])}… <span class="c-gold">${esc(r[1])}</span></h2>
       <p class="c-hint">${S.rev ? 'El final ya se ve en la tele.' : 'En la tele se ve solo el principio.'}</p>${nav('Anterior', 'Mostrar el final')}`;
   };
@@ -160,11 +181,15 @@ export function createCel(root, brain, opts = {}) {
     else if (a === 'slot' || a === 'award') brain.act(a, +b.dataset.i);
     else if (a === 'dur') brain.act('dur', +b.dataset.s);
     else if (a === 'voice') brain.act('voice', b.dataset.s);
+    else if (a === 'nTeams') brain.act('nTeams', +b.dataset.s);
+    else if (a === 'delPerson') brain.act('delPerson', +b.dataset.i);
+    else if (a === 'allPeople') brain.act('allPeople', !!b.dataset.s);
+    else if (a === 'addPeople') { const t = $('#addp'); brain.act('addPeople', t ? t.value : ''); }
     else if (a === 'mimEnd') brain.act('mimEnd', !!b.dataset.ok);
     else brain.act(a);
     if (navigator.vibrate) try { navigator.vibrate(15); } catch (_) {}
   });
-  root.addEventListener('change', e => { if (e.target.dataset.a === 'rm') brain.act('rm', e.target.checked); if (e.target.dataset.a === 'auto') brain.act('auto', e.target.checked); });
+  root.addEventListener('change', e => { if (e.target.dataset.a === 'rm') brain.act('rm', e.target.checked); if (e.target.dataset.a === 'auto') brain.act('auto', e.target.checked); if (e.target.dataset.a === 'person') brain.act('person', +e.target.dataset.i); });
 
   return { render, net(t, ok) { const n = $('#c-net'); n.textContent = t; n.classList.toggle('ok', !!ok); } };
 }
