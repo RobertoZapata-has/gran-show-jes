@@ -53,7 +53,7 @@ export function createBrain(onChange) {
   const say = (parts, hl) => { if (S.voice === 'off') return; S.speak = { id: S.speak.id + 1, parts, hl }; };
   const triviaParts = k => {
     const L = list(k); clampQ(k); const q = L[S.q[k]]; if (!q) return [];
-    return [q[0], ...order(k, S.q[k]).map((j, i) => `${'ABCD'[i]}: ${q[1 + j]}`)];
+    return [[q[0]], ...order(k, S.q[k]).map((j, i) => ['ABCD'[i], q[1 + j]])];
   };
   const isTrivia = () => S.v === 'jesi' || S.v === 'gral';
   const autoRead = () => { if (S.auto && isTrivia()) say(triviaParts(S.v), true); };
@@ -70,7 +70,7 @@ export function createBrain(onChange) {
       if (S.v === 'feud') { const a = S.c.feud[S.q.feud]; if (!a) return; S.fOn = a[1].map((_, i) => i); sfx('ding'); }
       else if (!S.rev) {
         S.rev = true; sfx('ding');
-        if (isTrivia()) { const q = list(S.v)[S.q[S.v]], o = order(S.v, S.q[S.v]); if (q) say([`¡La respuesta correcta es la ${'ABCD'[o.indexOf(0)]}: ${q[1]}!`], false); }
+        if (isTrivia()) { const q = list(S.v)[S.q[S.v]], o = order(S.v, S.q[S.v]); if (q) say([['La respuesta correcta es la', 'ABCD'[o.indexOf(0)], q[1]]], false); }
       }
     },
     slot(i) { if (!S.fOn.includes(i)) { S.fOn.push(i); sfx('ding'); } },

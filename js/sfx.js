@@ -50,7 +50,7 @@ export function speak(parts, onPart, gaps = [1500, 1200]) {
   const next = () => {
     if (my !== token) return;
     if (i >= parts.length) { onPart && onPart(-1); return; }
-    const k = i++, text = parts[k];
+    const k = i++, part = parts[k], text = Array.isArray(part) ? part.join(part.length === 2 && part[0].length === 1 ? ': ' : ' ') : part;
     let done = false;
     const fin = () => { if (done) return; done = true; if (my === token) setTimeout(next, k === 0 ? gaps[0] : gaps[1]); };
     const u = new SpeechSynthesisUtterance(text);
@@ -66,3 +66,45 @@ export function speak(parts, onPart, gaps = [1500, 1200]) {
   return true;
 }
 export function stopSpeak() { token++; try { speechSynthesis.cancel(); } catch (e) {} }
+
+// ---------- Audios grabados (para teles sin voz, como la Samsung) ----------
+// Cada segmento de texto tiene un mp3 en audio/<hash>.mp3; audio/index.json lista los que existen.
+export function clipKey(t) {
+  let h = 0x811c9dc5; const b = new TextEncoder().encode(String(t).trim());
+  for (const x of b) { h ^= x; h = Math.imul(h, 0x01000193) >>> 0; }
+  return h.toString(16).padStart(8, '0');
+}
+let INDEX = null; const BUF = new Map();
+fetch('audio/index.json').then(r => r.ok ? r.json() : []).then(a => { INDEX = new Set(a); }).catch(() => { INDEX = new Set(); });
+const hasClip = t => INDEX && INDEX.has(clipKey(t));
+async function getBuf(t) {
+  const k = clipKey(t); if (BUF.has(k)) return BUF.get(k);
+  const p = fetch('audio/' + k + '.mp3').then(r => r.arrayBuffer()).then(ab => new Promise((ok, no) => AC.decodeAudioData(ab, ok, no))).catch(() => null);
+  BUF.set(k, p); return p;
+}
+export const clipsReady = parts => !!INDEX && parts.some(p => (Array.isArray(p) ? p : [p]).some(hasClip));
+let ctoken = 0, cur = null;
+export function stopClips() { ctoken++; try { cur && cur.stop(); } catch (e) {} }
+export async function playClips(parts, onPart, gaps = [1500, 1200]) {
+  if (!AC) return false;
+  const my = ++ctoken;
+  try { cur && cur.stop(); } catch (e) {}
+  const segs = parts.map(p => (Array.isArray(p) ? p : [p]).filter(hasClip));
+  const bufs = await Promise.all(segs.map(s => Promise.all(s.map(getBuf))));
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  for (let k = 0; k < bufs.length; k++) {
+    if (my !== ctoken) return true;
+    onPart && onPart(k);
+    for (const b of bufs[k]) {
+      if (!b || my !== ctoken) continue;
+      await new Promise(res => {
+        const src = AC.createBufferSource(); src.buffer = b; src.connect(AC.destination); cur = src;
+        src.onended = res; src.start(); setTimeout(res, b.duration * 1000 + 400);
+      });
+      await wait(120);
+    }
+    if (k < bufs.length - 1) await wait(k === 0 ? gaps[0] : gaps[1]);
+  }
+  if (my === ctoken) onPart && onPart(-1);
+  return true;
+}

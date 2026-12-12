@@ -1,6 +1,6 @@
 // Pantalla de la tele: dibuja la escena que manda el celu. Todo se diseña a 1920×1080 y se escala.
 import { GAMES, TEAM_COL } from './content.js';
-import { play, unlock, soundOn, speak, canSpeak } from './sfx.js';
+import { play, unlock, soundOn, speak, canSpeak, playClips, clipsReady } from './sfx.js';
 
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const OPC = ['#5f7a2a', '#b24a2a', '#2f5d8a', '#c4881c'];
@@ -15,16 +15,17 @@ export function createTV(box) {
     <div class="tv-band"><div id="tv-score"></div></div>
     <div id="tv-ov" hidden></div>
     <div id="tv-net"></div>
-    <button id="tv-snd">Sonido apagado: apretá OK en el control de la tele</button>
+    <button id="tv-snd">Apretá OK en el control: activa el sonido y la pantalla completa</button>
   </div>`);
   const st = box.querySelector('.stage'), $ = s => st.querySelector(s);
   const fit = () => { const s = Math.min(box.clientWidth / 1920, box.clientHeight / 1080) || 1; st.style.transform = `translate(-50%,-50%) scale(${s})`; };
   new ResizeObserver(fit).observe(box); fit();
 
   const sndHint = () => { $('#tv-snd').hidden = soundOn(); };
-  const wake = () => { unlock(); setTimeout(sndHint, 200); };
+  const full = () => { try { const d = document.documentElement; if (!document.fullscreenElement) (d.requestFullscreen || d.webkitRequestFullscreen || (() => {})).call(d); } catch (e) {} };
+  const wake = () => { unlock(); full(); setTimeout(sndHint, 200); };
   document.addEventListener('keydown', wake); document.addEventListener('click', wake); document.addEventListener('touchstart', wake);
-  setTimeout(sndHint, 300);
+  setTimeout(() => { sndHint(); try { $('#tv-snd').focus(); } catch (e) {} }, 300);
 
   let cur = null, first = true, seen = { sfx: 0, flash: 0, pop: 0, spin: 0, run: 0 }, mainKey = '', mounted = '';
   let anim = false, wheelState = null, mimTimer = null, ovTimer = null;
@@ -206,7 +207,10 @@ export function createTV(box) {
       if (s.sfx && s.sfx.id !== seen.sfx) play(s.sfx.n);
       if (s.speak && s.speak.id !== seen.speak && s.speak.parts.length) {
         const hl = s.speak.hl;
-        const ok = speak(s.speak.parts, k => { st.querySelectorAll('.op').forEach((o, i) => o.classList.toggle('reading', hl && i === k - 1)); });
+        const mark = k => { st.querySelectorAll('.op').forEach((o, i) => o.classList.toggle('reading', hl && i === k - 1)); };
+        let ok = false;
+        if (clipsReady(s.speak.parts)) { ok = true; playClips(s.speak.parts, mark); }
+        else ok = speak(s.speak.parts, mark);
         if (!ok) { net('Esta tele no puede leer en voz alta. En el celu elegí "Voz: celu".'); setTimeout(() => net(''), 9000); }
       }
       if (s.flash && s.flash.id !== seen.flash) overlay(`<div class="bigx">${Array.from({ length: s.flash.n }, () => XSVG).join('')}</div>`, 1400, 'x');
