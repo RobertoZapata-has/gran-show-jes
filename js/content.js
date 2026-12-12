@@ -19,7 +19,7 @@ export const DEF = {
   // Pregunta, correcta, incorrecta, incorrecta, incorrecta
   jesi: [
     ['¿Cuál es la comida favorita de Jesi?', 'Bife con lechuga o fideos blancos', 'Milanesa con puré', 'Ravioles con tuco', 'Pizza con fainá'],
-    ['¿Qué es lo primero que hace Jesi a la mañana?', 'Correr para llegar a marcar', 'Tomar mate tranquila', 'Mirar el celular en la cama', 'Desayunar café con tostadas'],
+    ['¿Qué es lo primero que hace Jesi a la mañana?', 'Correr para llegar a trabajar', 'Tomar mate tranquila', 'Mirar el celular en la cama', 'Desayunar café con tostadas'],
     ['Si Jesi tiene un día libre sorpresa, ¿qué hace?', 'Dormir', 'Salir de compras', 'Limpiar toda la casa', 'Visitar a la familia'],
     ['¿Qué postre no rechaza nunca?', 'Flan', 'Helado', 'Torta de chocolate', 'Panqueques con dulce de leche'],
     ['¿Adónde fue la primera salida de Jesi y Rober?', 'Al cine', 'A cenar', 'A tomar algo', 'A pasear al parque'],

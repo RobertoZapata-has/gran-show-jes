@@ -1,6 +1,7 @@
 // El "cerebro" del juego: vive en el celu (o en la compu en modo solo).
 // Guarda el contenido y el estado, recibe acciones y arma la "escena" que dibuja la tele.
 import { DEF } from './content.js';
+import { fixedOrder, optLine, revealLine } from './order.js';
 
 const K = 'gran-show-jesi-v2';
 const TAU = Math.PI * 2;
@@ -29,6 +30,8 @@ export function createBrain(onChange) {
   if (!S || !S.c || !Array.isArray(S.teams) || !S.c.gral) S = fresh();
   if (S.mim.phase === 'run') S.mim.phase = 'ready';
   const OLD_PRIZES = ['Lata de vino + prenda: un brindis para Jesi', 'Tableta de chocolate', 'Rocher', 'Garrapiñada', 'Alfajorcitos', 'Vela aromática', 'Lata de vino', 'Bolsa de caramelos', 'Taza + Rocher + prenda: una anécdota con Jesi', 'Garrapiñada + prenda: imitar a alguien', 'Rhodesia', 'Frasco de mermelada', 'Lata de vino', 'Rocher', 'Yerba + caramelos', 'Tableta de chocolate', 'Alfajorcitos', 'Botellita de agua + prenda: bailar 10 segundos'];
+  const OLD_JESI = [["¿Cuál es la comida favorita de Jesi?","Bife con lechuga o fideos blancos","Milanesa con puré","Ravioles con tuco","Pizza con fainá"],["¿Qué es lo primero que hace Jesi a la mañana?","Correr para llegar a marcar","Tomar mate tranquila","Mirar el celular en la cama","Desayunar café con tostadas"],["Si Jesi tiene un día libre sorpresa, ¿qué hace?","Dormir","Salir de compras","Limpiar toda la casa","Visitar a la familia"],["¿Qué postre no rechaza nunca?","Flan","Helado","Torta de chocolate","Panqueques con dulce de leche"],["¿Adónde fue la primera salida de Jesi y Rober?","Al cine","A cenar","A tomar algo","A pasear al parque"],["¿Qué es lo que más miedo le da a Jesi?","Que les pase algo a las personas que ama","Las arañas","Las tormentas","Las alturas"],["¿Qué música pone Jesi para limpiar?","La Barra","Los Palmeras","Rodrigo","Abel Pintos"],["¿A qué hora se duerme Jesi un día de semana?","A las 00","A las 22","A las 23","A la 1 o más tarde"],["¿Qué es lo que más le molesta a Jesi?","Que la gente se pelee","Que lleguen tarde","Los platos sucios","Que la interrumpan"],["Si Jesi pudiera viajar adonde quiera, ¿adónde iría?","A Europa","Al Caribe","A Bariloche","A Brasil"],["¿Qué apodo le decían a Jesi de chica?","Flaca","Negrita","Chiqui","Colorada"],["¿Qué quería ser Jesi cuando era chica?","Veterinaria","Maestra","Doctora","Peluquera"],["¿Cuál fue el primer trabajo de Jesi?","Armado de bicicletas","Cajera de supermercado","Niñera","Moza en un bar"],["¿Qué manía de Jesi conocen todos?","Ser controladora","Ordenar todo por colores","Revisar diez veces si cerró la puerta","Llegar siempre antes"],["¿Cuál es el color preferido de Jesi?","Rojo","Azul","Violeta","Verde"],["¿Cuál es el hobby secreto de Jesi?","Matar plantas","Tejer","Cocinar","Ver series"]];
+  if (JSON.stringify(S.c.jesi) === JSON.stringify(OLD_JESI)) S.c.jesi = clone(DEF.jesi);
   const OLD_FEUD = [["Algo que no puede faltar en un asado",[["Carne",32],["Vino",22],["Chorizo",16],["Ensalada",12],["Pan",10],["Fernet",8]]],["Algo que se lleva a un picnic al dique",[["Mate",30],["Sanguchitos",22],["Reposera",16],["Pelota",12],["Protector solar",11],["Sombrilla",9]]],["Una excusa para llegar tarde a un cumple",[["El tránsito",30],["Buscaba el regalo",20],["Me quedé dormido en la siesta",18],["No pasaba el micro",14],["Me perdí",10],["Los chicos",8]]],["Algo que dice siempre una abuela",[["Comé, que estás flaco",34],["Abrigate",24],["¿Y para cuándo el casamiento?",16],["En mi época…",14],["Llevate un táper",12]]],["Algo que se come en un cumple",[["Torta",34],["Sanguchitos de miga",24],["Papas fritas",14],["Empanadas",12],["Pizza",10],["Chizitos",6]]],["Algo típico de Mendoza",[["El vino",30],["La Vendimia",22],["El Aconcagua",16],["Las acequias",13],["El Zonda",11],["El Cerro de la Gloria",8]]],["Algo que se hace un domingo en familia",[["Asado",34],["Siesta",22],["Mirar fútbol",18],["Tomar mate",14],["Visitar a los abuelos",12]]]];
   if (JSON.stringify(S.c.feud) === JSON.stringify(OLD_FEUD)) S.c.feud = clone(DEF.feud);
   if (JSON.stringify(S.c.prizes) === JSON.stringify(OLD_PRIZES)) { S.c.prizes = DEF.prizes.slice(); S.wheel.list = DEF.prizes.slice(); S.wheel.ov = null; }
@@ -45,15 +48,11 @@ export function createBrain(onChange) {
   const cur = () => ({ jesi: 'jesi', gral: 'gral', feud: 'feud', ref: 'ref' })[S.v];
   const clampQ = k => { const n = list(k).length; S.q[k] = Math.max(0, Math.min(S.q[k], Math.max(0, n - 1))); };
   const resetRound = () => { S.rev = false; S.fOn = []; S.fX = 0; S.fAw = false; };
-  const order = (k, i) => {
-    const o = S.ord[k];
-    if (!o[i]) o[i] = shuffle(list(k)[i].slice(1).map((_, j) => j)); // j = 0 es la correcta
-    return o[i];
-  };
+  const order = (k, i) => { const q = list(k)[i]; return fixedOrder(q[0], q.length - 1); }; // j = 0 es la correcta
   const say = (parts, hl) => { if (S.voice === 'off') return; S.speak = { id: S.speak.id + 1, parts, hl }; };
   const triviaParts = k => {
     const L = list(k); clampQ(k); const q = L[S.q[k]]; if (!q) return [];
-    return [[q[0]], ...order(k, S.q[k]).map((j, i) => ['ABCD'[i], q[1 + j]])];
+    return [[q[0]], ...order(k, S.q[k]).map((j, i) => [optLine(i, q[1 + j])])];
   };
   const isTrivia = () => S.v === 'jesi' || S.v === 'gral';
   const autoRead = () => { if (S.auto && isTrivia()) say(triviaParts(S.v), true); };
@@ -70,7 +69,7 @@ export function createBrain(onChange) {
       if (S.v === 'feud') { const a = S.c.feud[S.q.feud]; if (!a) return; S.fOn = a[1].map((_, i) => i); sfx('ding'); }
       else if (!S.rev) {
         S.rev = true; sfx('ding');
-        if (isTrivia()) { const q = list(S.v)[S.q[S.v]], o = order(S.v, S.q[S.v]); if (q) say([['La respuesta correcta es la', 'ABCD'[o.indexOf(0)], q[1]]], false); }
+        if (isTrivia()) { const q = list(S.v)[S.q[S.v]], o = order(S.v, S.q[S.v]); if (q) say([[revealLine(o.indexOf(0), q[1])]], false); }
       }
     },
     slot(i) { if (!S.fOn.includes(i)) { S.fOn.push(i); sfx('ding'); } },
