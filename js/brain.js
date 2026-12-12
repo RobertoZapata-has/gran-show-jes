@@ -1,0 +1,131 @@
+// El "cerebro" del juego: vive en el celu (o en la compu en modo solo).
+// Guarda el contenido y el estado, recibe acciones y arma la "escena" que dibuja la tele.
+import { DEF } from './content.js';
+
+const K = 'gran-show-jesi-v1';
+const TAU = Math.PI * 2;
+const clone = o => JSON.parse(JSON.stringify(o));
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+function fresh(keepTeams) {
+  const c = clone(DEF);
+  return {
+    c, edited: false,
+    teams: keepTeams || c.teams.map(n => ({ n, p: 0 })),
+    v: 'menu',
+    q: { jesi: 0, gral: 0, feud: 0, ref: 0 },
+    rev: false, fOn: [], fX: 0, fAw: false,
+    ord: { jesi: {}, gral: {} },
+    mim: { phase: 'idle', cat: '', word: '', dur: 60, run: 0, used: [], ok: null, at: 0 },
+    wheel: { list: c.prizes.slice(), rot: 0, spin: null, ov: null, rm: true },
+    sfx: { id: 0, n: '' }, flash: { id: 0, n: 0 }, pop: { id: 0, i: -1 }
+  };
+}
+
+export function createBrain(onChange) {
+  let S = null;
+  try { S = JSON.parse(localStorage.getItem(K)); } catch (e) {}
+  if (!S || !S.c || !Array.isArray(S.teams) || !S.c.gral) S = fresh();
+  if (S.mim.phase === 'run') S.mim.phase = 'ready';
+  S.wheel.spin = null;
+  let busy = false, mimT = null;
+
+  const save = () => { try { localStorage.setItem(K, JSON.stringify(S)); } catch (e) {} };
+  const sfx = n => { S.sfx = { id: S.sfx.id + 1, n }; };
+  const pop = i => { S.pop = { id: S.pop.id + 1, i }; };
+  const list = k => S.c[k] || [];
+  const cur = () => ({ jesi: 'jesi', gral: 'gral', feud: 'feud', ref: 'ref' })[S.v];
+  const clampQ = k => { const n = list(k).length; S.q[k] = Math.max(0, Math.min(S.q[k], Math.max(0, n - 1))); };
+  const resetRound = () => { S.rev = false; S.fOn = []; S.fX = 0; S.fAw = false; };
+  const order = (k, i) => {
+    const o = S.ord[k];
+    if (!o[i]) o[i] = shuffle(list(k)[i].slice(1).map((_, j) => j)); // j = 0 es la correcta
+    return o[i];
+  };
+  const feudTotal = () => { const a = S.c.feud[S.q.feud]; return a ? S.fOn.reduce((s, j) => s + ((a[1][j] || [])[1] || 0), 0) : 0; };
+
+  const A = {
+    go(v) { if (S.v !== v) { S.v = v; resetRound(); if (v === 'podio') sfx('fan'); if (v === 'mim' && S.mim.phase !== 'idle') { clearTimeout(mimT); S.mim.phase = 'idle'; } } },
+    pts([i, d]) { const t = S.teams[i]; if (!t) return; t.p += d; pop(i); if (d > 0) sfx('pts'); },
+    move(d) { const k = cur(); if (!k) return; S.q[k] += d; clampQ(k); resetRound(); },
+    reveal() {
+      if (S.v === 'feud') { const a = S.c.feud[S.q.feud]; if (!a) return; S.fOn = a[1].map((_, i) => i); sfx('ding'); }
+      else if (!S.rev) { S.rev = true; sfx('ding'); }
+    },
+    slot(i) { if (!S.fOn.includes(i)) { S.fOn.push(i); sfx('ding'); } },
+    strike() { S.fX = Math.min(3, S.fX + 1); S.flash = { id: S.flash.id + 1, n: S.fX }; sfx('buzz'); },
+    award(i) { if (S.fAw || !S.teams[i]) return; S.teams[i].p += feudTotal(); S.fAw = true; pop(i); sfx('fan'); },
+
+    dur(s) { S.mim.dur = s; },
+    mimNew() {
+      const L = S.c.mim; if (!L.length) return;
+      clearTimeout(mimT);
+      if (S.mim.used.length >= L.length) S.mim.used = [];
+      let i; do { i = Math.floor(Math.random() * L.length); } while (S.mim.used.includes(i));
+      S.mim.used.push(i);
+      const s = L[i], k = s.indexOf(':');
+      S.mim.cat = k > 0 ? s.slice(0, k).trim() : '';
+      S.mim.word = k > 0 ? s.slice(k + 1).trim() : s.trim();
+      S.mim.phase = 'ready'; S.mim.ok = null;
+    },
+    mimStart() {
+      if (S.mim.phase !== 'ready') return;
+      S.mim.phase = 'run'; S.mim.run++; S.mim.at = Date.now(); sfx('open');
+      clearTimeout(mimT); mimT = setTimeout(() => act('mimEnd', false), S.mim.dur * 1000 + 300);
+    },
+    mimEnd(ok) { if (S.mim.phase !== 'run') return; clearTimeout(mimT); S.mim.phase = 'end'; S.mim.ok = !!ok; sfx(ok ? 'fan' : 'buzz'); },
+
+    spin() {
+      const w = S.wheel, L = w.list.length; if (!L || busy) return;
+      const a = TAU / L, from = w.rot, to = from + TAU * (5 + Math.random() * 2) + Math.random() * TAU;
+      const idx = Math.floor((((-to) % TAU) + TAU) % TAU / a) % L;
+      w.spin = { id: Date.now(), from, to, list: w.list.slice(), prize: w.list[idx], dur: 5500 };
+      w.rot = to; w.ov = null; busy = true;
+      setTimeout(() => {
+        busy = false;
+        if (S.wheel.rm) S.wheel.list.splice(idx, 1);
+        S.wheel.ov = S.wheel.spin ? S.wheel.spin.prize : null;
+        S.wheel.spin = null;
+        commit();
+      }, 5700);
+    },
+    ovClose() { S.wheel.ov = null; },
+    rm(v) { S.wheel.rm = !!v; },
+    wheelReset() { S.wheel.list = S.c.prizes.slice(); S.wheel.ov = null; },
+    zero() { S.teams.forEach(t => t.p = 0); },
+
+    setup(d) {
+      const old = S.teams;
+      S.teams = d.teams.slice(0, 6).map((n, i) => { const t = old.find(x => x.n === n) || old[i]; return { n, p: t && t.n === n ? t.p : 0 }; });
+      if (JSON.stringify(d.jesi) !== JSON.stringify(S.c.jesi)) S.edited = true;
+      if (JSON.stringify(d.prizes) !== JSON.stringify(S.c.prizes)) S.wheel.list = d.prizes.slice();
+      Object.assign(S.c, { teams: d.teams, jesi: d.jesi, gral: d.gral, feud: d.feud, mim: d.mim, ref: d.ref, prizes: d.prizes });
+      S.ord = { jesi: {}, gral: {} }; S.q = { jesi: 0, gral: 0, feud: 0, ref: 0 }; S.mim.used = []; resetRound();
+    },
+    resetAll() { clearTimeout(mimT); S = fresh(); }
+  };
+
+  function commit() { save(); onChange(); }
+  function act(name, arg) { const f = A[name]; if (!f) return; f(arg); commit(); }
+
+  function scene() {
+    const s = { v: S.v, teams: S.teams.map(t => ({ n: t.n, p: t.p })), sfx: S.sfx, flash: S.flash, pop: S.pop };
+    if (S.v === 'jesi' || S.v === 'gral') {
+      clampQ(S.v); const i = S.q[S.v], q = list(S.v)[i];
+      if (q) s.q = { n: i + 1, of: list(S.v).length, text: q[0], rev: S.rev, opts: order(S.v, i).map(j => ({ t: q[1 + j], ok: j === 0 })) };
+    }
+    if (S.v === 'feud') {
+      clampQ('feud'); const a = S.c.feud[S.q.feud];
+      if (a) s.f = { n: S.q.feud + 1, of: S.c.feud.length, text: a[0], ans: a[1].map((x, i) => S.fOn.includes(i) ? x : null), x: S.fX, tot: feudTotal(), aw: S.fAw };
+    }
+    if (S.v === 'ref') {
+      clampQ('ref'); const r = S.c.ref[S.q.ref];
+      if (r) s.r = { n: S.q.ref + 1, of: S.c.ref.length, a: r[0], b: S.rev ? r[1] : null };
+    }
+    if (S.v === 'mim') { const m = S.mim; s.m = { phase: m.phase, cat: m.cat, word: m.phase === 'end' ? m.word : null, dur: m.dur, run: m.run, ok: m.ok }; }
+    if (S.v === 'wheel') s.w = { list: S.wheel.list, rot: S.wheel.rot, spin: S.wheel.spin, ov: S.wheel.ov };
+    return s;
+  }
+
+  return { act, scene, get S() { return S; }, get busy() { return busy; }, feudTotal };
+}
