@@ -18,16 +18,22 @@ export const DEF = {
 
   // Pregunta, correcta, incorrecta, incorrecta, incorrecta
   jesi: [
-    ['¿Cuál es la comida favorita de Jesi?', 'Milanesa con puré', 'Empanadas', 'Pizza', 'Asado'],
-    ['¿Qué es lo primero que hace Jesi a la mañana?', 'Tomar mate', 'Mirar el celular', 'Bañarse', 'Tomar café'],
-    ['Si Jesi tiene un día libre sorpresa, ¿qué hace?', 'Duerme hasta tarde', 'Se va de compras', 'Sale a pasear', 'Limpia la casa'],
-    ['¿Qué postre no rechaza nunca?', 'Helado', 'Flan con dulce de leche', 'Torta de chocolate', 'Panqueques'],
-    ['¿Adónde fue la primera salida de Jesi y Rober?', 'A cenar', 'Al cine', 'A tomar algo', 'A pasear al parque'],
-    ['¿Qué le da más miedo a Jesi?', 'Las arañas', 'Los truenos', 'Las alturas', 'Los perros grandes'],
-    ['¿Qué música pone Jesi para limpiar?', 'Cumbia', 'Rock nacional', 'Folklore', 'Pop'],
-    ['¿A qué hora se duerme Jesi un día de semana?', 'Entre las 23 y las 0', 'Antes de las 23', 'Después de medianoche', 'Depende de la serie'],
-    ['¿Qué es lo que más le molesta?', 'Que lleguen tarde', 'Los platos sucios', 'El ruido', 'Que la interrumpan'],
-    ['¿Adónde viajaría Jesi si pudiera elegir?', 'Al Caribe', 'A Europa', 'A Bariloche', 'A las sierras de Córdoba']
+    ['¿Cuál es la comida favorita de Jesi?', 'Bife con lechuga o fideos blancos', 'Milanesa con puré', 'Ravioles con tuco', 'Pizza con fainá'],
+    ['¿Qué es lo primero que hace Jesi a la mañana?', 'Correr para llegar a marcar', 'Tomar mate tranquila', 'Mirar el celular en la cama', 'Desayunar café con tostadas'],
+    ['Si Jesi tiene un día libre sorpresa, ¿qué hace?', 'Dormir', 'Salir de compras', 'Limpiar toda la casa', 'Visitar a la familia'],
+    ['¿Qué postre no rechaza nunca?', 'Flan', 'Helado', 'Torta de chocolate', 'Panqueques con dulce de leche'],
+    ['¿Adónde fue la primera salida de Jesi y Rober?', 'Al cine', 'A cenar', 'A tomar algo', 'A pasear al parque'],
+    ['¿Qué es lo que más miedo le da a Jesi?', 'Que les pase algo a las personas que ama', 'Las arañas', 'Las tormentas', 'Las alturas'],
+    ['¿Qué música pone Jesi para limpiar?', 'La Barra', 'Los Palmeras', 'Rodrigo', 'Abel Pintos'],
+    ['¿A qué hora se duerme Jesi un día de semana?', 'A las 00', 'A las 22', 'A las 23', 'A la 1 o más tarde'],
+    ['¿Qué es lo que más le molesta a Jesi?', 'Que la gente se pelee', 'Que lleguen tarde', 'Los platos sucios', 'Que la interrumpan'],
+    ['Si Jesi pudiera viajar adonde quiera, ¿adónde iría?', 'A Europa', 'Al Caribe', 'A Bariloche', 'A Brasil'],
+    ['¿Qué apodo le decían a Jesi de chica?', 'Flaca', 'Negrita', 'Chiqui', 'Colorada'],
+    ['¿Qué quería ser Jesi cuando era chica?', 'Veterinaria', 'Maestra', 'Doctora', 'Peluquera'],
+    ['¿Cuál fue el primer trabajo de Jesi?', 'Armado de bicicletas', 'Cajera de supermercado', 'Niñera', 'Moza en un bar'],
+    ['¿Qué manía de Jesi conocen todos?', 'Ser controladora', 'Ordenar todo por colores', 'Revisar diez veces si cerró la puerta', 'Llegar siempre antes'],
+    ['¿Cuál es el color preferido de Jesi?', 'Rojo', 'Azul', 'Violeta', 'Verde'],
+    ['¿Cuál es el hobby secreto de Jesi?', 'Matar plantas', 'Tejer', 'Cocinar', 'Ver series']
   ],
 
   gral: [
@@ -75,5 +81,10 @@ export const DEF = {
     ['Cuando el río suena', 'agua trae'], ['El que nace pa\' martillo', 'del cielo le caen los clavos'], ['Al mal tiempo', 'buena cara']
   ],
 
-  prizes: ['Alfajores', 'Alfajores', 'Bombones', 'Bolsa de caramelos', 'Chocolate', 'Dulce casero', 'Galletitas finas', 'Garrapiñadas', 'Vino chiquito', 'Vela aromática', 'Plantita', 'Imán de Mendoza', 'Taza o mate', 'Yerba', 'Abrazo de la cumpleañera', 'Prenda: cantar el feliz cumple', 'Prenda: contar una anécdota con Jesi', 'Prenda: imitar a alguien', 'Prenda: bailar 10 segundos']
+  prizes: [
+    'Lata de vino + prenda: un brindis para Jesi', 'Tableta de chocolate', 'Rocher', 'Garrapiñada', 'Alfajorcitos', 'Vela aromática',
+    'Lata de vino', 'Bolsa de caramelos', 'Taza + Rocher + prenda: una anécdota con Jesi', 'Garrapiñada + prenda: imitar a alguien',
+    'Rhodesia', 'Frasco de mermelada', 'Lata de vino', 'Rocher', 'Yerba + caramelos', 'Tableta de chocolate', 'Alfajorcitos',
+    'Botellita de agua + prenda: bailar 10 segundos'
+  ]
 };

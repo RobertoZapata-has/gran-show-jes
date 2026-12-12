@@ -2,7 +2,7 @@
 // Guarda el contenido y el estado, recibe acciones y arma la "escena" que dibuja la tele.
 import { DEF } from './content.js';
 
-const K = 'gran-show-jesi-v1';
+const K = 'gran-show-jesi-v2';
 const TAU = Math.PI * 2;
 const clone = o => JSON.parse(JSON.stringify(o));
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -10,7 +10,7 @@ const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { c
 function fresh(keepTeams) {
   const c = clone(DEF);
   return {
-    c, edited: false,
+    c, edited: true,
     teams: keepTeams || c.teams.map(n => ({ n, p: 0 })),
     v: 'menu',
     q: { jesi: 0, gral: 0, feud: 0, ref: 0 },
