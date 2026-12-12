@@ -55,13 +55,13 @@ export const DEF = {
 
   // Pregunta, [respuesta, puntos]...
   feud: [
-    ['Algo que no puede faltar en un asado', [['Carne', 32], ['Vino', 22], ['Chorizo', 16], ['Ensalada', 12], ['Pan', 10], ['Fernet', 8]]],
-    ['Algo que se lleva a un picnic al dique', [['Mate', 30], ['Sanguchitos', 22], ['Reposera', 16], ['Pelota', 12], ['Protector solar', 11], ['Sombrilla', 9]]],
-    ['Una excusa para llegar tarde a un cumple', [['El tránsito', 30], ['Buscaba el regalo', 20], ['Me quedé dormido en la siesta', 18], ['No pasaba el micro', 14], ['Me perdí', 10], ['Los chicos', 8]]],
-    ['Algo que dice siempre una abuela', [['Comé, que estás flaco', 34], ['Abrigate', 24], ['¿Y para cuándo el casamiento?', 16], ['En mi época…', 14], ['Llevate un táper', 12]]],
-    ['Algo que se come en un cumple', [['Torta', 34], ['Sanguchitos de miga', 24], ['Papas fritas', 14], ['Empanadas', 12], ['Pizza', 10], ['Chizitos', 6]]],
-    ['Algo típico de Mendoza', [['El vino', 30], ['La Vendimia', 22], ['El Aconcagua', 16], ['Las acequias', 13], ['El Zonda', 11], ['El Cerro de la Gloria', 8]]],
-    ['Algo que se hace un domingo en familia', [['Asado', 34], ['Siesta', 22], ['Mirar fútbol', 18], ['Tomar mate', 14], ['Visitar a los abuelos', 12]]]
+    ['Algo que no puede faltar en un asado', [['Carne', 16], ['Vino', 11], ['Chorizo', 8], ['Ensalada', 6], ['Pan', 5], ['Fernet', 4]]],
+    ['Algo que se lleva a un picnic al dique', [['Mate', 15], ['Sanguchitos', 11], ['Reposera', 8], ['Pelota', 6], ['Protector solar', 6], ['Sombrilla', 4]]],
+    ['Una excusa para llegar tarde a un cumple', [['El tránsito', 15], ['Buscaba el regalo', 10], ['Me quedé dormido en la siesta', 9], ['No pasaba el micro', 7], ['Me perdí', 5], ['Los chicos', 4]]],
+    ['Algo que dice siempre una abuela', [['Comé, que estás flaco', 17], ['Abrigate', 12], ['¿Y para cuándo el casamiento?', 8], ['En mi época…', 7], ['Llevate un táper', 6]]],
+    ['Algo que se come en un cumple', [['Torta', 17], ['Sanguchitos de miga', 12], ['Papas fritas', 7], ['Empanadas', 6], ['Pizza', 5], ['Chizitos', 3]]],
+    ['Algo típico de Mendoza', [['El vino', 15], ['La Vendimia', 11], ['El Aconcagua', 8], ['Las acequias', 6], ['El Zonda', 6], ['El Cerro de la Gloria', 4]]],
+    ['Algo que se hace un domingo en familia', [['Asado', 17], ['Siesta', 11], ['Mirar fútbol', 9], ['Tomar mate', 7], ['Visitar a los abuelos', 6]]]
   ],
 
   mim: [
