@@ -133,21 +133,24 @@ export function createTV(box) {
       cx.save(); cx.translate(c, c); cx.rotate(s0 + a / 2);
       cx.fillStyle = '#fbf1dc'; cx.textAlign = 'right'; cx.textBaseline = 'middle';
       const fs = Math.min(64, r * a * .42); cx.font = `800 ${fs}px "Source Sans 3",sans-serif`;
-      let t = listW[i]; while (cx.measureText(t).width > r * .66 && t.length > 3) t = t.slice(0, -2) + '…';
+      let t = String(listW[i]).split(' + prenda')[0]; while (cx.measureText(t).width > r * .66 && t.length > 3) t = t.slice(0, -2) + '…';
       cx.fillText(t, r - 70, 0); cx.restore();
     }
     cx.beginPath(); cx.arc(c, c, r * .13, 0, TAU); cx.fillStyle = '#5a3a22'; cx.fill();
     cx.beginPath(); cx.arc(c, c, r * .08, 0, TAU); cx.fillStyle = '#e8bd72'; cx.fill();
   }
-  function prizeOv(p) { overlay(`<div class="prize"><img class="gift" src="img/regalo.webp" alt=""><p>Te ganaste…</p><div class="pw">${esc(p)}</div></div>`, 0, 'prize'); }
+  function prizeOv(p) {
+    const [g, pr] = String(p).split(' + prenda:');
+    overlay(`<div class="prize"><img class="gift" src="img/regalo.webp" alt=""><p>Te ganaste…</p><div class="pw">${esc(g)}</div>${pr ? `<p class="pp">¡Pero antes, una prenda! <b>${esc(pr.trim())}</b></p>` : ''}</div>`, 0, 'prize');
+  }
   V.wheel = s => {
     const w = s.w;
     if (mounted !== 'wheel') {
       $('#tv-main').innerHTML = `<div class="whl enter"><div class="wbox"><canvas id="wc" width="1100" height="1100"></canvas><img src="img/marco-ruleta.webp" alt=""></div>
-        <div class="wside pnl"><p class="benv">¡Para todos!</p><h2>La ruleta de regalitos</h2><p>Gira primero el equipo que va ganando. Después, todos.</p><p class="wl-t">Quedan en la ruleta:</p><ul id="wl"></ul></div></div>`;
+        <div class="wside pnl"><p class="benv">¡Para todos!</p><h2>La ruleta de regalitos</h2><p>Gira primero el equipo que va ganando. Después, todos.</p><p class="wl-t">Quedan en la ruleta</p><p class="wl-n" id="wl"></p><p>Algunos regalos traen una prenda sorpresa.</p></div></div>`;
       mounted = 'wheel';
     }
-    if (!anim) $('#wl').innerHTML = w.list.map(x => `<li>${esc(x)}</li>`).join('') || '<li>Ninguno</li>';
+    if (!anim) $('#wl').textContent = w.list.length;
     wheelState = w;
     if (w.spin && w.spin.id !== seen.spin) {
       const fresh = !first; seen.spin = w.spin.id;
@@ -167,7 +170,7 @@ export function createTV(box) {
       else {
         anim = false; if (mounted !== 'wheel') return;
         play('fan'); prizeOv(sp.prize);
-        if (wheelState && !wheelState.spin) { drawWheel(wheelState.list, wheelState.rot); $('#wl').innerHTML = wheelState.list.map(x => `<li>${esc(x)}</li>`).join('') || '<li>Ninguno</li>'; }
+        if (wheelState && !wheelState.spin) { drawWheel(wheelState.list, wheelState.rot); $('#wl').textContent = wheelState.list.length; }
       }
     };
     requestAnimationFrame(step);
