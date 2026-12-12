@@ -82,9 +82,9 @@ export const DEF = {
   ],
 
   prizes: [
-    'Lata de vino + prenda: un brindis para Jesi', 'Tableta de chocolate', 'Rocher', 'Garrapiñada', 'Alfajorcitos', 'Vela aromática',
-    'Lata de vino', 'Bolsa de caramelos', 'Taza + Rocher + prenda: una anécdota con Jesi', 'Garrapiñada + prenda: imitar a alguien',
-    'Rhodesia', 'Frasco de mermelada', 'Lata de vino', 'Rocher', 'Yerba + caramelos', 'Tableta de chocolate', 'Alfajorcitos',
+    'Lata de vino + prenda: un brindis para Jesi', 'Tableta de chocolate', 'Ferrero Rocher', 'Garrapiñada', 'Alfajorcitos', 'Vela aromática',
+    'Lata de vino', 'Bolsa de caramelos', 'Taza + prenda: una anécdota con Jesi', 'Garrapiñada + prenda: imitar a alguien',
+    'Rhodesia', 'Frasco de mermelada', 'Lata de vino', 'Bolsa de caramelos', 'Yerba', 'Tableta de chocolate', 'Alfajorcitos',
     'Botellita de agua + prenda: bailar 10 segundos'
   ]
 };

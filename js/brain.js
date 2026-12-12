@@ -27,6 +27,8 @@ export function createBrain(onChange) {
   try { S = JSON.parse(localStorage.getItem(K)); } catch (e) {}
   if (!S || !S.c || !Array.isArray(S.teams) || !S.c.gral) S = fresh();
   if (S.mim.phase === 'run') S.mim.phase = 'ready';
+  const OLD_PRIZES = ['Lata de vino + prenda: un brindis para Jesi', 'Tableta de chocolate', 'Rocher', 'Garrapiñada', 'Alfajorcitos', 'Vela aromática', 'Lata de vino', 'Bolsa de caramelos', 'Taza + Rocher + prenda: una anécdota con Jesi', 'Garrapiñada + prenda: imitar a alguien', 'Rhodesia', 'Frasco de mermelada', 'Lata de vino', 'Rocher', 'Yerba + caramelos', 'Tableta de chocolate', 'Alfajorcitos', 'Botellita de agua + prenda: bailar 10 segundos'];
+  if (JSON.stringify(S.c.prizes) === JSON.stringify(OLD_PRIZES)) { S.c.prizes = DEF.prizes.slice(); S.wheel.list = DEF.prizes.slice(); S.wheel.ov = null; }
   S.wheel.spin = null;
   let busy = false, mimT = null;
 
