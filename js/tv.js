@@ -1,6 +1,6 @@
 // Pantalla de la tele: dibuja la escena que manda el celu. Todo se diseña a 1920×1080 y se escala.
 import { GAMES, TEAM_COL } from './content.js';
-import { play, unlock, soundOn, speak, canSpeak, playClips, clipsReady } from './sfx.js';
+import { play, unlock, soundOn, speak, canSpeak, playClips, clipsReady, clipError } from './sfx.js';
 
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const OPC = ['#5f7a2a', '#b24a2a', '#2f5d8a', '#c4881c'];
@@ -23,7 +23,8 @@ export function createTV(box) {
 
   const sndHint = () => { $('#tv-snd').hidden = soundOn(); };
   const full = () => { try { const d = document.documentElement; if (!document.fullscreenElement) (d.requestFullscreen || d.webkitRequestFullscreen || (() => {})).call(d); } catch (e) {} };
-  const wake = () => { unlock(); full(); setTimeout(sndHint, 200); };
+  let pending = null;
+  const wake = () => { unlock(); full(); setTimeout(() => { sndHint(); if (pending) { const p = pending; pending = null; say(p); } }, 250); };
   document.addEventListener('keydown', wake); document.addEventListener('click', wake); document.addEventListener('touchstart', wake);
   setTimeout(() => { sndHint(); try { $('#tv-snd').focus(); } catch (e) {} }, 300);
 
@@ -207,16 +208,21 @@ export function createTV(box) {
       if (s.sfx && s.sfx.id !== seen.sfx) play(s.sfx.n);
       if (s.speak && s.speak.id !== seen.speak && s.speak.parts.length) {
         const hl = s.speak.hl;
-        const mark = k => { st.querySelectorAll('.op').forEach((o, i) => o.classList.toggle('reading', hl && i === k - 1)); };
-        let ok = false;
-        if (clipsReady(s.speak.parts)) { ok = true; playClips(s.speak.parts, mark); }
-        else ok = speak(s.speak.parts, mark);
-        if (!ok) { net('Esta tele no puede leer en voz alta. En el celu elegí "Voz: celu".'); setTimeout(() => net(''), 9000); }
+        say(s.speak);
       }
       if (s.flash && s.flash.id !== seen.flash) overlay(`<div class="bigx">${Array.from({ length: s.flash.n }, () => XSVG).join('')}</div>`, 1400, 'x');
     }
     seen.sfx = s.sfx?.id || 0; seen.flash = s.flash?.id || 0; seen.pop = s.pop?.id || 0; seen.speak = s.speak?.id || 0;
     first = false;
+  }
+
+  function say(sp) {
+    const hl = sp.hl;
+    const mark = k => { st.querySelectorAll('.op').forEach((o, i) => o.classList.toggle('reading', hl && i === k - 1)); };
+    if (!soundOn()) { pending = sp; return; } // se lee apenas aprieten OK
+    if (clipsReady(sp.parts)) {
+      playClips(sp.parts, mark).then(() => { const e = clipError(); if (e) { net('No pude reproducir la voz (' + e + '). En el celu elegí "Lee el celu".'); setTimeout(() => net(''), 9000); } });
+    } else if (!speak(sp.parts, mark)) { net('Esta pregunta no tiene audio grabado. En el celu elegí "Lee el celu".'); setTimeout(() => net(''), 9000); }
   }
 
   function net(text) { $('#tv-net').textContent = text || ''; const l = st.querySelector('#tv-lstat'); if (l) l.textContent = text || ''; }

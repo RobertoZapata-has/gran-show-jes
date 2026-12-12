@@ -85,25 +85,43 @@ async function getBuf(t) {
 export const clipsReady = parts => !!INDEX && parts.some(p => (Array.isArray(p) ? p : [p]).some(hasClip));
 let ctoken = 0, cur = null;
 export function stopClips() { ctoken++; try { cur && cur.stop(); } catch (e) {} }
+let lastErr = '';
+export const clipError = () => lastErr;
+function playEl(t) {
+  return new Promise(res => {
+    try {
+      const a = new Audio('audio/' + clipKey(t) + '.mp3'); let done = false;
+      const fin = () => { if (!done) { done = true; res(); } };
+      a.onended = fin; a.onerror = () => { lastErr = 'audio'; fin(); };
+      const p = a.play(); if (p && p.catch) p.catch(e => { lastErr = e && e.name || 'play'; fin(); });
+      setTimeout(fin, 12000);
+      cur = { stop() { try { a.pause(); } catch (e) {} fin(); } };
+    } catch (e) { lastErr = 'audio'; res(); }
+  });
+}
 export async function playClips(parts, onPart, gaps = [1500, 1200]) {
-  if (!AC) return false;
-  const my = ++ctoken;
+  const my = ++ctoken; lastErr = '';
   try { cur && cur.stop(); } catch (e) {}
   const segs = parts.map(p => (Array.isArray(p) ? p : [p]).filter(hasClip));
-  const bufs = await Promise.all(segs.map(s => Promise.all(s.map(getBuf))));
+  const useAC = !!AC && AC.state === 'running';
+  const bufs = useAC ? await Promise.all(segs.map(s => Promise.all(s.map(getBuf)))) : segs.map(s => s.map(() => null));
   const wait = ms => new Promise(r => setTimeout(r, ms));
-  for (let k = 0; k < bufs.length; k++) {
+  for (let k = 0; k < segs.length; k++) {
     if (my !== ctoken) return true;
     onPart && onPart(k);
-    for (const b of bufs[k]) {
-      if (!b || my !== ctoken) continue;
-      await new Promise(res => {
-        const src = AC.createBufferSource(); src.buffer = b; src.connect(AC.destination); cur = src;
-        src.onended = res; src.start(); setTimeout(res, b.duration * 1000 + 400);
-      });
+    for (let j = 0; j < segs[k].length; j++) {
+      if (my !== ctoken) return true;
+      const b = bufs[k][j];
+      if (b) {
+        await new Promise(res => {
+          const src = AC.createBufferSource(); src.buffer = b; src.connect(AC.destination);
+          cur = { stop() { try { src.stop(); } catch (e) {} res(); } };
+          src.onended = res; src.start(); setTimeout(res, b.duration * 1000 + 400);
+        });
+      } else await playEl(segs[k][j]); // si el navegador no decodifica, va con un reproductor común
       await wait(120);
     }
-    if (k < bufs.length - 1) await wait(k === 0 ? gaps[0] : gaps[1]);
+    if (k < segs.length - 1) await wait(k === 0 ? gaps[0] : gaps[1]);
   }
   if (my === ctoken) onPart && onPart(-1);
   return true;
