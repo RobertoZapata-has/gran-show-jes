@@ -21,7 +21,7 @@ function fresh(keepTeams) {
     wheel: { list: c.prizes.slice(), rot: 0, spin: null, ov: null, rm: true },
     sfx: { id: 0, n: '' }, flash: { id: 0, n: 0 }, pop: { id: 0, i: -1 },
     voice: 'tv', auto: true, speak: { id: 0, parts: [], hl: false },
-    people: [], nTeams: 3, members: [], tmr: { id: 0 }
+    people: (DEF.people || []).map(n => ({ n, on: true })), nTeams: 3, members: [], tmr: { id: 0 }
   };
 }
 
@@ -42,7 +42,7 @@ export function createBrain(onChange) {
   if (!S.voice) S.voice = 'tv';
   if (S.auto === undefined) S.auto = true;
   if (!S.speak) S.speak = { id: 0, parts: [], hl: false };
-  if (!S.people) S.people = []; if (!S.nTeams) S.nTeams = 3; if (!S.members) S.members = []; if (!S.tmr) S.tmr = { id: 0 };
+  if (!S.people || !S.people.length) S.people = (DEF.people || []).map(n => ({ n, on: true })); if (!S.nTeams) S.nTeams = 3; if (!S.members) S.members = []; if (!S.tmr) S.tmr = { id: 0 };
   let busy = false, mimT = null;
 
   const save = () => { try { localStorage.setItem(K, JSON.stringify(S)); } catch (e) {} };
@@ -131,7 +131,7 @@ export function createBrain(onChange) {
   if (!S.voice) S.voice = 'tv';
   if (S.auto === undefined) S.auto = true;
   if (!S.speak) S.speak = { id: 0, parts: [], hl: false };
-  if (!S.people) S.people = []; if (!S.nTeams) S.nTeams = 3; if (!S.members) S.members = []; if (!S.tmr) S.tmr = { id: 0 };
+  if (!S.people || !S.people.length) S.people = (DEF.people || []).map(n => ({ n, on: true })); if (!S.nTeams) S.nTeams = 3; if (!S.members) S.members = []; if (!S.tmr) S.tmr = { id: 0 };
         commit();
       }, 5700);
     },

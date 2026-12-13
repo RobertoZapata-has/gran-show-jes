@@ -85,6 +85,8 @@ export const DEF = {
     ['Cuando el río suena', 'agua trae'], ['El que nace pa\' martillo', 'del cielo le caen los clavos'], ['Al mal tiempo', 'buena cara']
   ],
 
+  people: ['Chiquita', 'Gaby', 'Gonza', 'Orlando', 'Marcelo', 'Miriam', 'Lucas', 'Mailen', 'Gise', 'Mari', 'Walter', 'Nancy', 'Cristina'],
+
   prizes: [
     'Lata de vino + prenda: un brindis para Jesi', 'Tableta de chocolate', 'Ferrero Rocher', 'Garrapiñada', 'Alfajorcitos', 'Vela aromática',
     'Lata de vino', 'Bolsa de caramelos', 'Taza + prenda: una anécdota con Jesi', 'Garrapiñada + prenda: imitar a alguien',
