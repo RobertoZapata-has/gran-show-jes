@@ -46,6 +46,8 @@ export function createCel(root, brain, opts = {}) {
   };
   R.menu = () => `<h2>¿A qué jugamos?</h2>
     <div class="c-games">${GAMES.map(g => `<button class="c-game" data-a="go" data-v="${g[0]}"><b>${esc(g[1])}</b><span>${esc(g[2])}</span></button>`).join('')}</div>
+    <button class="b wide red" data-a="newGameArm" id="c-new">Empezar de cero para jugar</button>
+    <p class="c-hint">Pone los puntos en cero, vuelve a la primera pregunta de cada juego y repone todos los regalos de la ruleta. No borra las preguntas, los equipos ni la lista de personas.</p>
     <div class="c-row"><button class="b alt" data-a="setupOpen">Preparar el juego</button><button class="b alt" data-a="zeroArm" id="c-zero">Puntajes en cero</button></div>
     <p class="c-hint">Lo que tocás acá se ve en la tele.${opts.solo ? '' : ' Si la pantalla del celu se apaga, al volver se reconecta solo.'}</p>`;
 
@@ -169,6 +171,10 @@ export function createCel(root, brain, opts = {}) {
     if (a === 'resetArm') {
       if (!resetArm) { resetArm = true; b.textContent = '¿Seguro? Tocá de nuevo'; setTimeout(() => { resetArm = false; if (b.isConnected) b.textContent = 'Volver a los ejemplos'; }, 3000); return; }
       resetArm = false; brain.act('resetAll'); view = 'setup'; render(true); return;
+    }
+    if (a === 'newGameArm') {
+      if (b.dataset.armed !== '1') { b.dataset.armed = '1'; b.textContent = '¿Seguro? Tocá de nuevo'; setTimeout(() => { if (b.isConnected) { b.dataset.armed = ''; b.textContent = 'Empezar de cero para jugar'; } }, 3000); return; }
+      brain.act('newGame'); scrollTo(0, 0); return;
     }
     if (a === 'zeroArm') {
       if (b.dataset.armed !== '1') { b.dataset.armed = '1'; b.textContent = '¿Seguro? Tocá de nuevo'; setTimeout(() => { if (b.isConnected) { b.dataset.armed = ''; b.textContent = 'Puntajes en cero'; } }, 3000); return; }
